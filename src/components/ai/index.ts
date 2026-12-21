@@ -30,24 +30,44 @@ async function* readStreamResponse( response: Response, signal: AbortSignal ) {
 		return;
 	}
 
+	let pending = '';
+
 	while ( true ) {
 		const { value, done } = await reader.read();
 
-		if ( done || signal.aborted ) {
+		if ( signal.aborted ) {
+			return;
+		}
+
+		if ( done ) {
 			break;
 		}
 
-		const chunk = decoder.decode( value, { stream: true } );
-		const parsedContent = parseStreamChunk( chunk );
+		// A network chunk can end anywhere within a data line.
+		pending += decoder.decode( value, { stream: true } );
+		const lineEnd = pending.lastIndexOf( '\n' );
+
+		if ( lineEnd === -1 ) {
+			continue;
+		}
+
+		const parsedContent = parseStreamLines( pending.slice( 0, lineEnd ) );
+		pending = pending.slice( lineEnd + 1 );
 
 		if ( parsedContent ) {
 			yield parsedContent;
 		}
 	}
+
+	const remainingContent = parseStreamLines( pending + decoder.decode() );
+
+	if ( remainingContent ) {
+		yield remainingContent;
+	}
 }
 
-function parseStreamChunk( chunk: string ) {
-	const lines = chunk.split( '\n' );
+function parseStreamLines( text: string ) {
+	const lines = text.split( '\n' );
 	let buffer = '';
 
 	lines.forEach( ( line ) => {

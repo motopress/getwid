@@ -414,7 +414,7 @@ function Edit( props: SectionEditProps ) {
 		[ backgroundClassName ?? '' ]: backgroundClassName,
 	} );
 	const backgroundStyle = {
-		backgroundColor: backgroundColor ? undefined : customBackgroundColor,
+		backgroundColor: backgroundClassName ? undefined : customBackgroundColor,
 		backgroundImage: prepareGradientStyle( 'background', attributes ),
 		...prepareBackgroundImageStyles( 'background', attributes ),
 	};
